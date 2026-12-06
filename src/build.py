@@ -44,7 +44,7 @@ def page(path, *, title, desc, h1, sub, lh, seo, ld_obj, kind, city="", fcat="",
     out = T
     for k, v in {"TITLE": E(title), "DESC": E(desc), "CANON": E(canon), "LD": ld(ld_obj), "PAGE": kind,
                  "CITY": E(city), "FCAT": E(fcat), "FDEAL": E(fdeal), "H1": E(h1), "SUB": E(sub).replace("050-8277721", PH),
-                 "LH": E(lh), "SEO": seo.replace("050-8277721", PH), "ROOT": root}.items():
+                 "ROBOTS": '<meta name="robots" content="noindex,nofollow">' if kind == "admin" else "", "LH": E(lh), "SEO": seo.replace("050-8277721", PH), "ROOT": root, "HOME": root or "./"}.items():
         out = out.replace("{{" + k + "}}", v)
     assert "{{" not in out, path
     full = os.path.join(ROOT_DIR, path)
@@ -70,8 +70,8 @@ TYPE_TXT = {
     "עסקים, חנויות ומבני תעשייה": "חנויות, משרדים, מחסנים ומבני תעשייה למכירה ולהשכרה ב{c}.",
 }
 
-def city_url(n, root): return f"{root}city/{slug(n)}.html"
-def type_url(t, deal, root): return f"{root}type/{t[2]}-{deal}.html"
+def city_url(n, root): return f"{root}city/{slug(n)}"
+def type_url(t, deal, root): return f"{root}type/{t[2]}-{deal}"
 
 urls = []
 # ---- home
@@ -79,7 +79,7 @@ home_seo = SEO_CSS + '<section class="band seo"><div class="wrap"><h2>נדל"ן 
     f'<div class="tbox"><h3>{E(t[0])}</h3><a href="{type_url(t,"למכירה","")}">{E(t[0])} למכירה</a> · <a href="{type_url(t,"להשכרה","")}">{E(t[0])} להשכרה</a></div>' for t in TYPES
 ) + '</div><h3>ערים מובילות</h3><ul class="chips">' + "".join(
     f'<li><a href="{city_url(n,"")}">נדל"ן ב{E(n)}</a></li>' for n in ["נתיבות","אופקים","באר שבע","שדרות","אשקלון","אשדוד","קריית גת","תל אביב יפו","ירושלים","חיפה","ראשון לציון","נתניה"]
-) + '<li><a href="areas.html"><b>כל הערים והיישובים ←</b></a></li></ul></div></section>'
+) + '<li><a href="areas"><b>כל הערים והיישובים ←</b></a></li></ul></div></section>'
 urls.append(page("index.html", title='אושר נדל"ן | דירות, וילות, מגרשים ומשקים למכירה ולהשכרה',
     desc='אושר נדל"ן: דירות, וילות, דירות גן, מגרשים, משקים ועסקים למכירה ולהשכרה בכל ישראל. משרדים בנתיבות ובאופקים. 050-8277721',
     h1="נכסים למכירה ולהשכרה בכל רחבי הארץ",
@@ -112,7 +112,7 @@ for n, d in PLACES:
     seo = SEO_CSS + f'<section class="band seo"><div class="wrap"><h2>נדל"ן ב{E(n)}</h2><p class="lead">אושר נדל"ן מתווכת בתים, משקים ונחלות, מגרשים, דירות ונכסים מסחריים ב{E(where)} ובכל {E(area)}. רוצים למכור, לקנות, לשכור או להשכיר ב{E(n)}? התקשרו 050-8277721.</p><div class="tgrid">{boxes}</div>' \
         f'<div class="faq"><h3>שאלות נפוצות</h3>' + "".join(f"<details><summary>{E(q)}</summary><p>{E(a)}</p></details>" for q, a in faq) + "</div>" + \
         (f'<h3 style="margin-top:22px">כל היישובים ב{E(n)}</h3><ul class="chips">' + "".join(f'<li><a href="{city_url(m,"../")}">{E(m)}</a></li>' for m in kids) + "</ul>" if kids else "") + \
-        f'<h3 style="margin-top:22px">{"יישובים נוספים ב" + E(cn) if cn else "יישובים נוספים באזור " + E(d)}</h3><ul class="chips">' + "".join(f'<li><a href="{city_url(m,"../")}">{E(m)}</a></li>' for m in near) + '<li><a href="../areas.html"><b>כל הערים ←</b></a></li></ul></div></section>'
+        f'<h3 style="margin-top:22px">{"יישובים נוספים ב" + E(cn) if cn else "יישובים נוספים באזור " + E(d)}</h3><ul class="chips">' + "".join(f'<li><a href="{city_url(m,"../")}">{E(m)}</a></li>' for m in near) + '<li><a href="../areas"><b>כל הערים ←</b></a></li></ul></div></section>'
     ldo = {"@graph": [{**AGENT, "areaServed": {"@type": "Place", "name": n}},
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
         {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ראשי", "item": DOMAIN},
@@ -169,10 +169,13 @@ urls.append(docpage("privacy.html", "מדיניות פרטיות", "מדיניו
 <p>לפי חוק הגנת הפרטיות, התשמ"א-1981, אתם רשאים לעיין במידע שנשמר עליכם ולבקש לתקן או למחוק אותו. לפניות: <a href="tel:0508277721">050-8277721</a>, דוא"ל: {BLANK}.</p>
 <p>מדיניות זו עודכנה לאחרונה ב-{UPDATED}.</p>"""))
 
+# ---- admin page (protected by Cloudflare Access), not in the sitemap
+page("admin/index.html", title='ניהול האתר | אושר נדל"ן', desc="ניהול", h1="ניהול האתר", sub="", lh="נכסים באתר", seo="", ld_obj={**AGENT}, kind="admin")
+
 open(os.path.join(ROOT_DIR, "sitemap.xml"), "w", encoding="utf-8").write(
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     "".join(f"<url><loc>{E(u)}</loc></url>\n" for u in urls) + "</urlset>\n")
 json.dump([n for n, _ in PLACES if not n.startswith("מועצה אזורית")], open(os.path.join(ROOT_DIR, "assets", "places.json"), "w", encoding="utf-8"), ensure_ascii=False)
-open(os.path.join(ROOT_DIR, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nSitemap: {DOMAIN}sitemap.xml\n")
+open(os.path.join(ROOT_DIR, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: {DOMAIN}sitemap.xml\n")
 open(os.path.join(ROOT_DIR, "CNAME"), "w").write("oshernadlan.com\n")
 print(len(urls), "pages")

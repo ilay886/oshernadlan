@@ -3,10 +3,10 @@ const BASE=(document.currentScript&&document.currentScript.src||'').replace(/ass
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const WA='972508277721';
-const src=p=>{const u=p&&p.url||'';return /^(https:\/\/|data:image\/|blob:)/.test(u)?esc(u):''};
+const src=p=>{const u=p&&p.url||'';return /^\/media\/[a-z0-9-]+\.[a-z0-9]+$/.test(u)?esc(BASE.replace(/\/$/,'')+u):/^(https:\/\/|data:image\/|blob:)/.test(u)?esc(u):''};
 const isVid=p=>p&&p.type==='video';
 const media=(p,alt,lazy)=>isVid(p)?`<video src="${src(p)}#t=0.1" controls playsinline preload="metadata" aria-label="${alt}"></video>`:`<img src="${src(p)}" alt="${alt}"${lazy?' loading="lazy"':''}>`;
-const MAXV=50*1024*1024;
+const MAXV=95*1024*1024;
 const money=n=>n?new Intl.NumberFormat('he-IL').format(n)+' ₪':'מחיר בפנייה';
 const num=v=>{const n=parseFloat(String(v||'').replace(/[^\d.]/g,''));return isFinite(n)?n:0};
 const waLink=l=>'https://wa.me/'+WA+'?text='+encodeURIComponent('שלום, אני מתעניין/ת בדירה: '+(l.title||'')+' – '+(l.city||''));
@@ -14,7 +14,7 @@ const noPic='<div class="ph"><svg width="64" height="64" viewBox="0 0 34 34" ari
 const CFG=window.OSHER_CONFIG||{};
 const CATS=['דירה','וילה / בית פרטי','דירת גן / קרקע','מגרש / שטח','משק / נחלה','עסק / מסחרי / תעשייה'];
 const PAGE=document.body.dataset.page||'home',CITY=document.body.dataset.city||'',FCAT=document.body.dataset.cat||'',FDEAL=document.body.dataset.deal||'';
-const DEMO=!(CFG.supabaseUrl&&CFG.supabaseKey);
+let DEMO=CFG.backend!=='cloudflare';
 let list=[],site={},loaded=false,editing=null,photos=[],queue=[],signed=false,store=null;
 
 /* ---------- storage: demo (this browser) or Supabase (live site) ---------- */
@@ -33,22 +33,20 @@ function demoStore(){const K='osher-demo-v1';let st=null;try{st=JSON.parse(local
     async saveSite(d){st.site=d;put()},
     async upload(f){if(f.type.startsWith('video/'))return{url:URL.createObjectURL(f),type:'video'};const b=await shrink(f,1000,.75);return{url:await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}},
     async session(){return true},async login(){return true},async logout(){}}}
-async function supaStore(){
-  await new Promise((ok,no)=>{const s=document.createElement('script');s.src=BASE+'assets/supabase.js';s.onload=ok;s.onerror=no;document.head.append(s)});
-  const sb=supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey),B='photos';
-  const ok=r=>{if(r.error)throw r.error;return r.data};
-  const row=l=>({feats:l.feats||[],caption:l.caption,link:l.link,share:l.share,cat:l.cat,title:l.title,deal:l.deal,city:l.city,address:l.address,price:l.price,rooms:l.rooms,size:l.size,floor:l.floor,descr:l.desc,photos:l.photos,status:l.status});
-  return{async load(){const [a,b]=await Promise.all([sb.from('listings').select('*').order('created_at',{ascending:false}),sb.from('site').select('data').eq('id',1).maybeSingle()]);
-      return{listings:ok(a).map(r=>({...r,desc:r.descr,created:Date.parse(r.created_at)})),site:(b.data&&b.data.data)||{}}},
-    async save(l,isNew){ok(isNew?await sb.from('listings').insert({id:l.id,...row(l)}):await sb.from('listings').update(row(l)).eq('id',l.id))},
-    async status(id,s){ok(await sb.from('listings').update({status:s}).eq('id',id))},
-    async remove(l){ok(await sb.from('listings').delete().eq('id',l.id));const ps=(l.photos||[]).map(p=>p.path).filter(Boolean);if(ps.length)await sb.storage.from(B).remove(ps)},
-    async saveSite(d){ok(await sb.from('site').upsert({id:1,data:d}))},
-    async upload(f){const v=f.type.startsWith('video/'),b=v?f:await shrink(f,1600,.82),ext=v?((f.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4'):'jpg',path=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
-      ok(await sb.storage.from(B).upload(path,b,{contentType:v?f.type:'image/jpeg'}));return{url:sb.storage.from(B).getPublicUrl(path).data.publicUrl,path,type:v?'video':'image'}},
-    async session(){const {data}=await sb.auth.getSession();return !!data.session},
-    async login(e,p){ok(await sb.auth.signInWithPassword({email:e,password:p}));return true},
-    async logout(){await sb.auth.signOut()}}}
+function cfStore(){
+  const api=async(u,o={})=>{const r=await fetch(BASE+u,{credentials:'same-origin',...o,headers:{...(o.headers||{}),...(o.method&&o.method!=='GET'?{'x-osher':'1'}:{})}});
+    if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e}return r.json()};
+  const J=(m,d)=>({method:m,headers:{'content-type':'application/json'},body:JSON.stringify(d)});
+  return{async load(){const [a,b]=await Promise.all([api('api/listings'),api('api/site')]);return{listings:a,site:b}},
+    async save(l){return api('api/admin/listings',J('POST',l))},
+    async status(id,s){await api('api/admin/listings/'+encodeURIComponent(id),J('PATCH',{status:s}))},
+    async remove(l){await api('api/admin/listings/'+encodeURIComponent(l.id),{method:'DELETE'})},
+    async saveSite(d){await api('api/admin/site',J('PUT',d))},
+    async upload(f){const v=f.type.startsWith('video/'),b=v?f:await shrink(f,1600,.82);
+      if(v&&!/^video\/(mp4|quicktime|webm)$/.test(f.type))throw new Error('type');
+      return api('api/admin/upload',{method:'POST',headers:{'content-type':v?f.type:'image/jpeg'},body:b})},
+    async session(){if(PAGE!=='admin')return false;try{await api('api/admin/me');return true}catch(e){return false}},
+    async login(){location.href=BASE+'admin/'},async logout(){location.href='/cdn-cgi/access/logout'}}}
 async function shrink(file,max,q){try{const b=await createImageBitmap(file,{imageOrientation:'from-image'});const k=Math.min(1,max/Math.max(b.width,b.height));
   const c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
   return await new Promise(r=>c.toBlob(x=>r(x||file),'image/jpeg',q))}catch(e){return file}}
@@ -117,7 +115,7 @@ function applySite(){
 /* ---------- admin ---------- */
 function tab(t){$$('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t)}
 function gate(){$('#login').hidden=signed;$('#tools').hidden=!signed;$('#logout').hidden=!signed||DEMO;$('#fab').hidden=!signed}
-function openAdmin(){if(!store)return;gate();$('#admin').hidden=false}
+function openAdmin(){if(!store)return;if(!DEMO&&PAGE!=='admin'){location.href=BASE+'admin/';return}gate();$('#admin').hidden=false}
 function thumbs(){$('#thumbs').innerHTML=photos.map((p,i)=>`<div>${isVid(p)?`<video src="${src(p)}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${src(p)}" alt="">`}<button type="button" data-rm="p${i}" aria-label="הסרת תמונה">×</button></div>`).join('')
   +queue.map((f,i)=>`<div>${f.v?`<video src="${f.u}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${f.u}" alt="">`}<button type="button" data-rm="q${i}" aria-label="הסרת תמונה">×</button></div>`).join('')}
 function resetForm(){editing=null;$('#lf').share.disabled=false;photos=[];queue.forEach(f=>URL.revokeObjectURL(f.u));queue=[];$('#lf').reset();thumbs();$('#lsave').textContent='פרסום באתר';$('#lmsg').textContent=''}
@@ -133,10 +131,10 @@ async function saveListing(e){e.preventDefault();const f=$('#lf'),m=$('#lmsg'),b
     const isNew=!editing,id=editing?.id||(DEMO?'d'+Date.now():crypto.randomUUID());
     const L={id,feats:$$('#lfeat input:checked').map(x=>x.value),cat:f.cat.value,title:f.title.value.trim(),deal:f.deal.value,city:f.city.value.trim().replace(/\s+/g,' '),address:f.address.value.trim(),price:num(f.price.value),rooms:f.rooms.value.trim(),size:f.size.value.trim(),floor:f.floor.value.trim(),desc:f.desc.value.trim(),photos:[...photos,...up],status:editing?.status||'active',created:editing?.created||Date.now()};
     L.link='https://oshernadlan.com/#l-'+id;L.caption=caption(L);L.share=isNew?f.share.checked:(editing.share||false);
-    await store.save(L,isNew);
-    resetForm();m.textContent=isNew?(L.share?(DEMO?'✔ הנכס פורסם באתר. בדמו לא נשלח לרשתות. באתר האמיתי הוא יישלח אוטומטית.':'✔ הנכס פורסם באתר ונשלח לרשתות החברתיות'):'✔ הנכס פורסם באתר'):'✔ השינויים נשמרו';await refresh();
+    const saved=await store.save(L,isNew);if(saved&&saved.id){Object.assign(L,saved)}
+    resetForm();m.textContent=isNew?(L.share&&L.sent?'✔ הנכס פורסם באתר ונשלח לרשתות החברתיות':'✔ הנכס פורסם באתר'):'✔ השינויים נשמרו';await refresh();
     if(isNew)showPost(L);
-  }catch(err){m.textContent=err&&err.message==='full'?'אחסון הדמו בדפדפן מלא – נסו פחות תמונות.':'השמירה נכשלה. בדקו חיבור ונסו שוב.'}
+  }catch(err){m.textContent=err&&err.message==='full'?'אחסון הדמו בדפדפן מלא – נסו פחות תמונות.':err&&err.status===401?'פג תוקף ההתחברות. רעננו את הדף והיכנסו שוב.':err&&err.status===413?'הקובץ גדול מדי (עד 95MB לסרטון).':err&&(err.status===415||err.message==='type')?'סוג קובץ לא נתמך. השתמשו בתמונה או בסרטון MP4/MOV.':'השמירה נכשלה. בדקו חיבור ונסו שוב.'}
   btn.disabled=false}
 async function saveTexts(e){e.preventDefault();const f=$('#tf'),m=$('#tmsg');const d={};for(const k of ['heroTitle','heroSub','notice','about','hours1','hours2'])d[k]=f[k].value.trim();
   m.textContent='שומר…';try{await store.saveSite(d);m.textContent='✔ הטקסטים עודכנו באתר';await refresh()}catch(err){m.textContent='השמירה נכשלה. נסו שוב.'}}
@@ -155,10 +153,9 @@ $('#fab').onclick=openAdmin;$('#lf').onsubmit=saveListing;$('#tf').onsubmit=save
 $('#postCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#postText').textContent);$('#postCopy').textContent='✔ הועתק'}catch(e){$('#postCopy').textContent='סמנו והעתיקו ידנית'}setTimeout(()=>$('#postCopy').textContent='העתקת הטקסט',2500)};
 $('#postClose').onclick=()=>$('#post').hidden=true;
 $('#logout').onclick=async()=>{await store.logout();signed=false;gate()};
-$('#login').onsubmit=async e=>{e.preventDefault();const f=e.target,m=$('#gmsg');m.textContent='מתחבר…';
-  try{await store.login(f.email.value.trim(),f.pass.value);signed=true;f.reset();m.textContent='';gate()}catch(err){m.textContent='מייל או סיסמה שגויים'}};
+$('#login').onsubmit=e=>{e.preventDefault();store.login()};
 $('#files').onchange=e=>{const big=[];for(const f of e.target.files){const v=f.type.startsWith('video/');if(v&&f.size>MAXV){big.push(f.name);continue}queue.push({f,v,u:URL.createObjectURL(f)})}e.target.value='';thumbs();
-  $('#lmsg').textContent=big.length?`סרטון גדול מ-50MB לא נוסף (${big.join(', ')}). צלמו סרטון קצר יותר או באיכות HD במקום 4K.`:''};
+  $('#lmsg').textContent=big.length?`סרטון גדול מ-95MB לא נוסף (${big.join(', ')}). צלמו סרטון קצר יותר או באיכות HD במקום 4K.`:''};
 $('#fcat').innerHTML='<option value="">כל סוגי הנכסים</option>'+CATS.map(c=>`<option>${c}</option>`).join('');$('#lf').cat.innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
 const RO=[1,2,3,4,5,6,7];$('#frmin').innerHTML='<option value="0">מ-</option>'+RO.map(r=>`<option value="${r}">${r}</option>`).join('');$('#frmax').innerHTML='<option value="0">עד</option>'+RO.map(r=>`<option value="${r}">${r}${r===7?'+':''}</option>`).join('');
 $('#ffeat').insertAdjacentHTML('beforeend',FEATS.map(f=>`<label><input type="checkbox" value="${esc(f)}">${esc(f)}</label>`).join(''));
@@ -173,7 +170,9 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#admin')openAdmin(
 
 (async()=>{
   $('#demo').hidden=!DEMO;
-  try{store=DEMO?demoStore():await supaStore();signed=await store.session()}catch(e){loaded=true;render();$('#lcount').textContent='לא ניתן לטעון את הדירות כרגע. נסו לרענן בעוד רגע.';return}
-  gate();await refresh();if(location.hash==='#admin')openAdmin();else if(location.hash.startsWith('#l-'))openDetail(location.hash.slice(3));
+  if(!DEMO){try{const r=await fetch(BASE+'api/site');if(r.status===404||!(r.headers.get('content-type')||'').includes('json'))DEMO=true}catch(e){}}
+  $('#demo').hidden=!DEMO;
+  try{store=DEMO?demoStore():cfStore();signed=await store.session()}catch(e){loaded=true;render();$('#lcount').textContent='לא ניתן לטעון את הדירות כרגע. נסו לרענן בעוד רגע.';return}
+  gate();await refresh();if(location.hash==='#admin'||PAGE==='admin')openAdmin();else if(location.hash.startsWith('#l-'))openDetail(location.hash.slice(3));
 })();
 }

@@ -1,58 +1,42 @@
 # אושר נדל"ן – oshernadlan.com
 
-אתר סטטי (GitHub Pages) עם עמוד ניהול לטלפון. הדירות, התמונות והטקסטים נשמרים ב-Supabase (חינם).
-כל עוד `config.js` ריק, האתר עובד **במצב דמו** (דירות לדוגמה, שמירה רק בדפדפן).
+האתר רץ על **Cloudflare Pages**: העמודים, השרת (`functions/`), מאגר הנכסים **D1**, התמונות והסרטונים ב-**R2**,
+והכניסה לניהול דרך **Cloudflare Access** (קוד חד-פעמי למייל של בעל האתר, בלי סיסמה).
+אם השרת לא מחובר (למשל באירוח אחר), האתר עובר לבד **למצב דמו**.
 
-## 1. חיבור מאגר הנתונים (פעם אחת, כ-10 דקות)
-1. נרשמים ב-https://supabase.com ויוצרים פרויקט חדש (Region: Frankfurt). שומרים את סיסמת המאגר.
-2. **SQL Editor** → מדביקים את `supabase/setup.sql`, מחליפים את `OWNER@EXAMPLE.COM` במייל של בעל האתר → **Run**.
-3. **Authentication → Sign In / Providers**: מכבים **Allow new users to sign up** (אף אחד לא יוכל להירשם).
-4. **Authentication → Users → Add user**: אותו מייל, סיסמה חזקה (16+ תווים), מסמנים Auto Confirm.
-5. **Authentication → URL Configuration**: Site URL = `https://oshernadlan.com`.
-6. **Project Settings → API**: מעתיקים את Project URL ואת מפתח **anon public** לתוך `config.js`.
-   ⚠️ לעולם לא את מפתח `service_role`.
+## 1. הקמה ב-Cloudflare (פעם אחת)
+1. **דומיין:** Cloudflare → Add a site → `oshernadlan.com` (Free). ב-GoDaddy → Nameservers → מחליפים לשני השרתים ש-Cloudflare נותן.
+2. **מאגר:** Workers & Pages → D1 → Create → שם `osher-db` → Console → מדביקים את `cloudflare/schema.sql` → Execute.
+3. **אחסון קבצים:** R2 → Create bucket → שם `osher-media` (R2 דורש הוספת אמצעי תשלום, ו-10GB הראשונים בחינם).
+4. **האתר:** Workers & Pages → Create → Pages → Connect to Git → `ilay886/oshernadlan`, בלי build command, Output directory: `/`.
+   - Settings → Bindings: D1 בשם `DB` → `osher-db`; R2 בשם `MEDIA` → `osher-media`.
+   - Custom domains: `oshernadlan.com` ו-`www.oshernadlan.com`.
+5. **כניסה לניהול:** Zero Trust → Access → Applications → Self-hosted:
+   - Domains: `oshernadlan.com/admin` ו-`oshernadlan.com/api/admin`. Session: חודש.
+   - Policy: Allow → Emails → המייל של בעל האתר. Login method: One-time PIN.
+   - מעתיקים את **Application Audience (AUD) Tag**.
+6. **משתנים לאתר** (Pages → Settings → Variables, סוג Secret):
+   `ACCESS_TEAM_DOMAIN` = `<הצוות>.cloudflareaccess.com`, `ACCESS_AUD` = התג מסעיף 5, `ADMIN_EMAILS` = המייל (אפשר כמה, מופרדים בפסיק).
+   אופציונלי: `SOCIAL_WEBHOOK_URL` לפרסום ברשתות (סעיף 2א).
 
 ## 2. העלאת דירה מהטלפון
-נכנסים ל-`https://oshernadlan.com/#admin` (או "כניסת מנהל" בתחתית האתר), מתחברים פעם אחת, ושומרים את הדף במסך הבית.
-"דירה חדשה" → ממלאים → מוסיפים תמונות וסרטונים מהגלריה או מהמצלמה → "פרסום באתר". תמונות מוקטנות אוטומטית; סרטון עד 50MB (כדקה ב-HD; ב-4K רק כ-15 שניות).
+נכנסים ל-`https://oshernadlan.com/admin/` (או "כניסת מנהל" בתחתית האתר), מקלידים את המייל, מקבלים קוד למייל, ושומרים את הדף במסך הבית. ההתחברות נשמרת לחודש.
+"דירה חדשה" → ממלאים → מוסיפים תמונות וסרטונים מהגלריה או מהמצלמה → "פרסום באתר". תמונות מוקטנות אוטומטית; סרטון עד 95MB (כשתי דקות ב-HD).
 "הדירות באתר" → עריכה / סימון נמכרה / מחיקה. "טקסטים" → כותרת, פתיחה, הודעה בפס הצהוב, אודות, שעות.
 
 ## 2א. פרסום אוטומטי בפייסבוק, אינסטגרם ושאר הרשתות
-כשמפרסמים נכס חדש עם הסימון "לפרסם אוטומטית", האתר שומר פוסט מוכן (`caption`), קישור לנכס (`link`) והתמונות.
-המאגר שולח את הנכס לשירות האוטומציה Make.com, וזה מפרסם בכל הרשתות. הקמה חד-פעמית:
+כשמפרסמים נכס חדש עם הסימון "לפרסם אוטומטית", השרת שולח את הנכס (`record.caption`, `record.link`, `record.photos[].url`) לכתובת ב-`SOCIAL_WEBHOOK_URL`.
 
-**דרישות מוקדמות:** עמוד עסקי בפייסבוק, וחשבון אינסטגרם מסוג **Business** שמחובר לעמוד הזה (אינסטגרם → הגדרות → סוג חשבון).
-
-1. נרשמים ל-https://www.make.com (יש מסלול חינמי) → **Create a new scenario**.
-2. מודול ראשון: **Webhooks → Custom webhook** → Add → מעתיקים את כתובת ה-webhook.
-3. ב-Supabase: **Database → Webhooks → Create a new hook**: טבלה `listings`, אירוע **Insert**, סוג HTTP Request, Method POST, URL = כתובת ה-webhook. שומרים.
-4. מפרסמים נכס ניסיון מהאתר כדי ש-Make "יכיר" את המבנה, ואז ב-Make:
-   - **Filter**: `record.share` = true.
-   - **Facebook Pages → Create a Post with Photos**: Message = `record.caption`, Photos = `record.photos[].url`.
-   - **Instagram for Business → Create a Carousel Post** (או Photo Post לתמונה אחת, Reel לסרטון): Caption = `record.caption`, Media = `record.photos[].url`.
-   - אפשר להוסיף עוד מודולים באותו תרחיש: TikTok, LinkedIn, X, Google Business Profile, ערוץ טלגרם ועוד.
-5. מפעילים את התרחיש (ON). מעכשיו כל נכס חדש עם הסימון מתפרסם לבד.
-
-הערות: באינסטגרם חייבת להיות לפחות תמונה אחת, אז נכס בלי תמונות יתפרסם רק בפייסבוק. אחרי השמירה, עמוד הניהול מציג את הפוסט עם כפתור "העתקת הטקסט", לשימוש בסטטוס וואטסאפ או בקבוצות.
-
-## 3. הדומיין ב-GoDaddy
-GoDaddy → Domain → **DNS** → מוחקים רשומות A/CNAME קיימות של `@` ו-`www` (כולל Parked), ומוסיפים:
-
-| Type | Name | Value |
-|---|---|---|
-| A | @ | 185.199.108.153 |
-| A | @ | 185.199.109.153 |
-| A | @ | 185.199.110.153 |
-| A | @ | 185.199.111.153 |
-| CNAME | www | ilay886.github.io |
-
-ב-GitHub: Settings → Pages → Source: `main` / root, Custom domain: `oshernadlan.com`, ואחרי שהתעודה מוכנה מסמנים **Enforce HTTPS**.
+**דרישות מוקדמות:** עמוד עסקי בפייסבוק, וחשבון אינסטגרם מסוג **Business** שמחובר אליו.
+1. ב-Make.com: Create scenario → **Webhooks → Custom webhook** → מעתיקים את הכתובת ושמים אותה ב-`SOCIAL_WEBHOOK_URL` ב-Cloudflare.
+2. מפרסמים נכס ניסיון, ואז מוסיפים ב-Make: **Facebook Pages → Create a Post with Photos** ו-**Instagram for Business → Carousel/Photo/Reel**, עם `record.caption` ו-`record.photos[].url`. אפשר להוסיף גם TikTok, LinkedIn, טלגרם ועוד.
+3. מפעילים את התרחיש. באינסטגרם חובה לפחות תמונה אחת.
 
 ## 4. אבטחה
-- ניהול רק לבעל האתר: הרשמה סגורה, וכל כתיבה נבדקת בשרת מול טבלת `admins` (Row Level Security). גם מי שמשיג את קוד האתר לא יכול לשנות כלום.
-- האתר סטטי: אין שרת לפרוץ אליו. Content-Security-Policy מגביל טעינת קוד רק מהאתר עצמו, כל התוכן מוצג כטקסט (הגנה מ-XSS), HTTPS בלבד.
-- להפעיל **אימות דו-שלבי (2FA)** ב-GitHub, ב-GoDaddy וב-Supabase. זה החשוב מכולם.
-- ב-GoDaddy להפעיל **Domain Lock**.
+- ניהול רק לבעל האתר: Cloudflare Access חוסם כל מי שאינו המייל המורשה, והשרת בודק שוב את החתימה של Access בכל פעולה.
+- כל שדה נבדק ומנוקה בשרת; רק תמונות וסרטונים מסוגים מותרים, עד 95MB.
+- כותרות אבטחה (`_headers`): CSP קפדני, HSTS, חסימת הטמעה באתרים אחרים. כל התוכן מוצג כטקסט (הגנה מ-XSS).
+- להפעיל **אימות דו-שלבי (2FA)** ב-GitHub, ב-GoDaddy וב-Cloudflare, ו-**Domain Lock** ב-GoDaddy.
 
 ## 5. קידום בגוגל (SEO)
 - עמוד לכל עיר ויישוב (`city/`), עמוד לכל סוג נכס ועסקה (`type/`), עמוד ריכוז `areas.html`, `sitemap.xml`, נתונים מובנים (schema.org).

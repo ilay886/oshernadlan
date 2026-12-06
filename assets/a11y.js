@@ -17,10 +17,10 @@ box.innerHTML=`<button id="a-open" class="a-btn" aria-expanded="false" aria-cont
  <div class="a-row"><span>גודל טקסט</span><button data-z="-1" aria-label="הקטנת טקסט">א−</button><span id="a-size" aria-live="polite"></span><button data-z="1" aria-label="הגדלת טקסט">א+</button></div>
  <div class="a-grid">${OPTS.map(([k,t])=>`<button data-a="${k}" aria-pressed="false">${t}</button>`).join('')}</div>
  <button class="a-reset" id="a-reset">איפוס הגדרות</button>
- <a class="a-link" href="${ROOT}accessibility.html">הצהרת נגישות</a>
+ <a class="a-link" href="${ROOT}accessibility">הצהרת נגישות</a>
 </div>
 <div id="c-bar" class="c-bar" role="region" aria-label="הודעת פרטיות" hidden>
- <p>האתר משתמש באחסון מקומי בדפדפן לצורך תפעול בסיסי בלבד (שמירת הגדרות נגישות, בחירה זו וכניסת מנהל). איננו משתמשים בעוגיות פרסום או מעקב. <a href="${ROOT}privacy.html">מדיניות פרטיות</a></p>
+ <p>האתר משתמש באחסון מקומי בדפדפן לצורך תפעול בסיסי בלבד (שמירת הגדרות נגישות, בחירה זו וכניסת מנהל). איננו משתמשים בעוגיות פרסום או מעקב. <a href="${ROOT}privacy">מדיניות פרטיות</a></p>
  <div><button class="btn sun" id="c-yes">אישור</button><button class="btn ghost" id="c-no">חיוניים בלבד</button></div>
 </div>`;
 document.body.append(box);
