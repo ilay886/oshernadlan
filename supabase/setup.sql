@@ -50,3 +50,4 @@ create policy "owner reads photos" on storage.objects for select to authenticate
 alter table public.listings add column if not exists caption text;
 alter table public.listings add column if not exists link text;
 alter table public.listings add column if not exists share boolean not null default false;
+alter table public.listings add column if not exists feats jsonb not null default '[]';

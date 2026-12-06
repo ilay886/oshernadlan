@@ -95,7 +95,12 @@ nav{display:flex;gap:4px 18px;flex-wrap:wrap;margin-inline-start:auto}nav a{text
 
 <style>
 .lhead{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between;margin-bottom:22px}
-.filters{display:flex;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px}.seg button{min-height:44px;padding:0 18px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.search{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end;background:var(--soft);border-radius:16px;padding:16px;margin-bottom:24px}
+.search label{display:grid;gap:4px;font-size:14px;font-weight:500}.search .chk{display:flex;font-size:15px}.search .wide{grid-column:span 2}@media(max-width:900px){.search{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.search .wide{grid-column:1/-1}}.rng{display:flex;gap:6px}.rng>*{flex:1}
+.more{grid-column:1/-1}.more summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
+.feats{border:0;padding:0;margin:10px 0;display:flex;flex-wrap:wrap;gap:8px}.feats legend{font-weight:700;margin-bottom:6px}.feats label{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:15px;cursor:pointer}.feats input{width:20px;height:20px;min-height:0;accent-color:#096b3c}
+.group{grid-column:1/-1;font-size:24px;margin:10px 0 -4px;display:flex;align-items:baseline;gap:10px}.group small{font-size:15px;color:var(--mute);font-weight:400}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;min-height:46px;padding:8px 12px;width:100%}
 .filters>*{width:auto;min-width:140px;flex:1 1 140px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:20px}
@@ -115,14 +120,24 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:va
 </style>
 <section class="band" id="listings"><div class="wrap">
   <div class="lhead">
-    <div><h2>נכסים באילת</h2><p id="lcount" class="sample" style="margin:6px 0 0">טוען דירות…</p></div>
-    <div class="filters">
-      <input id="fq" type="search" placeholder="חיפוש לפי עיר, שכונה, רחוב" aria-label="חיפוש">
-      <select id="fcat" aria-label="סוג נכס"></select>
-      <select id="fdeal" aria-label="סוג עסקה"><option value="">מכירה והשכרה</option><option>מכירה</option><option>השכרה</option></select>
-      <select id="frooms" aria-label="מספר חדרים"><option value="0">כל מספר חדרים</option><option value="2">2+ חדרים</option><option value="3">3+ חדרים</option><option value="4">4+ חדרים</option><option value="5">5+ חדרים</option></select>
-    </div>
+    <div><h2>נכסים באילת</h2><p id="lcount" class="sample" style="margin:6px 0 0" aria-live="polite">טוען נכסים…</p></div>
+    <div class="seg" role="group" aria-label="סוג עסקה"><button type="button" data-deal="" aria-pressed="true">הכול</button><button type="button" data-deal="מכירה" aria-pressed="false">למכירה</button><button type="button" data-deal="השכרה" aria-pressed="false">להשכרה</button></div>
   </div>
+  <form class="search" id="sf" role="search" aria-label="חיפוש נכסים">
+    <input type="hidden" id="fdeal">
+    <label class="wide">חיפוש חופשי<input id="fq" type="search" placeholder="שכונה, רחוב, מילה"></label>
+    <label>עיר / יישוב<select id="fcity"></select></label>
+    <label>סוג נכס<select id="fcat"></select></label>
+    <label>מיון<select id="fsort"><option value="new">חדשים ראשונים</option><option value="pa">מחיר: מהזול ליקר</option><option value="pd">מחיר: מהיקר לזול</option><option value="sz">שטח: מהגדול לקטן</option><option value="rm">חדרים: מהרב למעט</option></select></label>
+    <label><span id="plab">מחיר (₪)</span><span class="rng"><input id="fpmin" inputmode="numeric" placeholder="מ-" aria-label="מחיר מינימלי"><input id="fpmax" inputmode="numeric" placeholder="עד" aria-label="מחיר מקסימלי"></span></label>
+    <label>חדרים<span class="rng"><select id="frmin" aria-label="מספר חדרים מינימלי"></select><select id="frmax" aria-label="מספר חדרים מקסימלי"></select></span></label>
+    <button type="reset" class="btn ghost">ניקוי סינון</button>
+    <details class="more"><summary>עוד סינונים</summary>
+      <div class="mgrid"><label>שטח מינימלי (מ"ר)<input id="fsmin" inputmode="numeric" placeholder="למשל 90"></label></div>
+      <fieldset class="feats" id="ffeat"><legend>חייב לכלול</legend></fieldset>
+      <label class="chk"><input type="checkbox" id="fsold"> להציג גם נכסים שנמכרו או הושכרו</label>
+    </details>
+  </form>
   <div class="grid" id="grid"></div>
 </div></section>
 
@@ -203,10 +218,11 @@ textarea{min-height:110px;resize:vertical}
     <form id="lf">
       <label>סוג נכס<select name="cat"></select></label>
       <label>כותרת<input name="title" required placeholder="למשל: 4 חדרים משופצת עם מרפסת" maxlength="120"></label>
-      <div class="two"><label>סוג עסקה<select name="deal"><option>מכירה</option><option>השכרה</option></select></label><label>עיר<input name="city" required placeholder="נתיבות"></label></div>
+      <div class="two"><label>סוג עסקה<select name="deal"><option>מכירה</option><option>השכרה</option></select></label><label>עיר / יישוב<input name="city" required placeholder="התחילו להקליד…" list="places" autocomplete="off"></label><datalist id="places"></datalist></div>
       <label>כתובת / שכונה<input name="address" placeholder="שכונה, רחוב"></label>
       <div class="two"><label>מחיר ₪<input name="price" inputmode="numeric" placeholder="1,250,000"></label><label>חדרים<input name="rooms" inputmode="decimal" placeholder="4"></label></div>
       <div class="two"><label>מ"ר<input name="size" inputmode="numeric" placeholder="110"></label><label>קומה<input name="floor" placeholder="2 מתוך 4"></label></div>
+      <fieldset class="feats" id="lfeat"><legend>מה יש בנכס</legend></fieldset>
       <label>תיאור<textarea name="desc" placeholder="מה חשוב לדעת על הדירה: מרפסת, חניה, ממ״ד, מעלית, כניסה…"></textarea></label>
       <div class="thumbs" id="thumbs"></div>
       <label class="pick">📷🎥 הוספת תמונות וסרטונים<input id="files" type="file" accept="image/*,video/*" multiple></label>

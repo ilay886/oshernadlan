@@ -172,6 +172,7 @@ urls.append(docpage("privacy.html", "מדיניות פרטיות", "מדיניו
 open(os.path.join(ROOT_DIR, "sitemap.xml"), "w", encoding="utf-8").write(
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     "".join(f"<url><loc>{E(u)}</loc></url>\n" for u in urls) + "</urlset>\n")
+json.dump([n for n, _ in PLACES if not n.startswith("מועצה אזורית")], open(os.path.join(ROOT_DIR, "assets", "places.json"), "w", encoding="utf-8"), ensure_ascii=False)
 open(os.path.join(ROOT_DIR, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nSitemap: {DOMAIN}sitemap.xml\n")
 open(os.path.join(ROOT_DIR, "CNAME"), "w").write("oshernadlan.com\n")
 print(len(urls), "pages")
