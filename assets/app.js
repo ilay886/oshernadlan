@@ -37,10 +37,10 @@ async function supaStore(){
   await new Promise((ok,no)=>{const s=document.createElement('script');s.src=BASE+'assets/supabase.js';s.onload=ok;s.onerror=no;document.head.append(s)});
   const sb=supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey),B='photos';
   const ok=r=>{if(r.error)throw r.error;return r.data};
-  const row=l=>({cat:l.cat,title:l.title,deal:l.deal,city:l.city,address:l.address,price:l.price,rooms:l.rooms,size:l.size,floor:l.floor,descr:l.desc,photos:l.photos,status:l.status});
+  const row=l=>({caption:l.caption,link:l.link,share:l.share,cat:l.cat,title:l.title,deal:l.deal,city:l.city,address:l.address,price:l.price,rooms:l.rooms,size:l.size,floor:l.floor,descr:l.desc,photos:l.photos,status:l.status});
   return{async load(){const [a,b]=await Promise.all([sb.from('listings').select('*').order('created_at',{ascending:false}),sb.from('site').select('data').eq('id',1).maybeSingle()]);
       return{listings:ok(a).map(r=>({...r,desc:r.descr,created:Date.parse(r.created_at)})),site:(b.data&&b.data.data)||{}}},
-    async save(l){ok(l.id?await sb.from('listings').update(row(l)).eq('id',l.id):await sb.from('listings').insert(row(l)))},
+    async save(l,isNew){ok(isNew?await sb.from('listings').insert({id:l.id,...row(l)}):await sb.from('listings').update(row(l)).eq('id',l.id))},
     async status(id,s){ok(await sb.from('listings').update({status:s}).eq('id',id))},
     async remove(l){ok(await sb.from('listings').delete().eq('id',l.id));const ps=(l.photos||[]).map(p=>p.path).filter(Boolean);if(ps.length)await sb.storage.from(B).remove(ps)},
     async saveSite(d){ok(await sb.from('site').upsert({id:1,data:d}))},
@@ -71,6 +71,12 @@ function render(){
     <div class="row"><button class="btn dark" data-open="${esc(l.id)}">פרטים</button><a class="btn sun" href="${waLink(l)}">וואטסאפ</a></div></div></article>`}).join('')
    :`<div class="empty">${list.length?(CITY?`כרגע אין נכס מפורסם ב${esc(CITY)} שמתאים לחיפוש. התקשרו <bdi dir="ltr" style="white-space:nowrap">050-8277721</bdi> ונמצא לכם נכס מתאים, או הסירו את הסינון לצפייה בכל הנכסים.`:'לא נמצאו נכסים לפי החיפוש. נסו לשנות סינון.'):'כרגע אין דירות מפורסמות באתר. התקשרו אלינו ל-<bdi dir="ltr" style="white-space:nowrap">050-8277721</bdi> ונספר לכם מה זמין.'}</div>`;
 }
+function caption(l){const tag=t=>'#'+String(t||'').replace(/["'׳״]/g,'').trim().replace(/[\s\/-]+/g,'_');
+  const facts=[l.rooms&&l.rooms+' חדרים',l.size&&l.size+' מ"ר',l.floor&&'קומה '+l.floor].filter(Boolean).join(' · ');
+  return [`🏡 ${(l.cat||'דירה').split(' /')[0]} ל${l.deal} ב${l.city}`,l.title,l.price?'💰 '+money(l.price):'',facts?'📐 '+facts:'',l.address?'📍 '+l.address:'','',l.desc,'',
+   '📞 רועי סבח | אושר נדל"ן 050-8277721','🔗 '+l.link,'',[tag('נדלן'),tag('נדלן_'+l.city),tag((l.cat||'דירה').split(' /')[0]+'_ל'+l.deal),tag(l.city),tag('אושר_נדלן'),tag('נדלן_בדרום')].join(' ')]
+   .filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n').trim()}
+function showPost(l){const b=$('#post');b.hidden=false;$('#postText').textContent=l.caption;const p=(l.photos||[])[0];$('#postImg').innerHTML=p?media(p,''):''}
 function openDetail(id){const l=list.find(x=>String(x.id)===id);if(!l)return;const p=l.photos||[];
   $('#dbody').innerHTML=`<div class="ptop"><h3>${esc(l.title)}</h3><button class="x" data-close aria-label="סגירה">×</button></div>
   <div class="dimg" id="dimg">${p.length?p.map((x,i)=>media(x,`תמונה ${i+1}`)).join(''):noPic}</div>
@@ -95,18 +101,22 @@ function gate(){$('#login').hidden=signed;$('#tools').hidden=!signed;$('#logout'
 function openAdmin(){if(!store)return;gate();$('#admin').hidden=false}
 function thumbs(){$('#thumbs').innerHTML=photos.map((p,i)=>`<div>${isVid(p)?`<video src="${src(p)}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${src(p)}" alt="">`}<button type="button" data-rm="p${i}" aria-label="הסרת תמונה">×</button></div>`).join('')
   +queue.map((f,i)=>`<div>${f.v?`<video src="${f.u}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${f.u}" alt="">`}<button type="button" data-rm="q${i}" aria-label="הסרת תמונה">×</button></div>`).join('')}
-function resetForm(){editing=null;photos=[];queue.forEach(f=>URL.revokeObjectURL(f.u));queue=[];$('#lf').reset();thumbs();$('#lsave').textContent='פרסום באתר';$('#lmsg').textContent=''}
+function resetForm(){editing=null;$('#lf').share.disabled=false;photos=[];queue.forEach(f=>URL.revokeObjectURL(f.u));queue=[];$('#lf').reset();thumbs();$('#lsave').textContent='פרסום באתר';$('#lmsg').textContent=''}
 function renderMine(){$('#mine').innerHTML=list.length?list.map(l=>`<div class="mi">${l.photos&&l.photos[0]?media(l.photos[0],''):noPic}
   <div class="t"><b>${esc(l.title)}</b><small>${esc(l.city)} · ${money(l.price)}${l.status==='sold'?' · לא זמינה':''}</small></div>
   <div class="acts"><button data-edit="${esc(l.id)}">עריכה</button><button data-sold="${esc(l.id)}">${l.status==='sold'?'החזרה לזמינה':(l.deal==='השכרה'?'הושכרה':'נמכרה')}</button><button class="del" data-del="${esc(l.id)}">מחיקה</button></div></div>`).join(''):'<p>עוד אין דירות. הוסיפו את הראשונה בלשונית "דירה חדשה".</p>'}
 function edit(id){const l=list.find(x=>String(x.id)===id);if(!l)return;resetForm();editing=l;const f=$('#lf');
-  for(const k of ['cat','title','deal','city','address','price','rooms','size','floor','desc'])f[k].value=l[k]??'';photos=[...(l.photos||[])];thumbs();$('#lsave').textContent='שמירת שינויים';tab('new')}
+  for(const k of ['cat','title','deal','city','address','price','rooms','size','floor','desc'])f[k].value=l[k]??'';photos=[...(l.photos||[])];thumbs();f.share.checked=false;f.share.disabled=true;$('#lsave').textContent='שמירת שינויים';tab('new')}
 async function saveListing(e){e.preventDefault();const f=$('#lf'),m=$('#lmsg'),btn=$('#lsave');
   btn.disabled=true;try{const up=[];
     for(let i=0;i<queue.length;i++){m.textContent=`מעלה ${queue[i].v?'סרטון':'תמונה'} ${i+1} מתוך ${queue.length}…${queue[i].v?' (סרטון לוקח קצת יותר זמן)':''}`;up.push(await store.upload(queue[i].f))}
     m.textContent='שומר…';
-    await store.save({id:editing?.id,cat:f.cat.value,title:f.title.value.trim(),deal:f.deal.value,city:f.city.value.trim(),address:f.address.value.trim(),price:num(f.price.value),rooms:f.rooms.value.trim(),size:f.size.value.trim(),floor:f.floor.value.trim(),desc:f.desc.value.trim(),photos:[...photos,...up],status:editing?.status||'active',created:editing?.created||Date.now()});
-    const was=!!editing;resetForm();m.textContent=was?'✔ השינויים נשמרו':'✔ הדירה פורסמה באתר';await refresh();
+    const isNew=!editing,id=editing?.id||(DEMO?'d'+Date.now():crypto.randomUUID());
+    const L={id,cat:f.cat.value,title:f.title.value.trim(),deal:f.deal.value,city:f.city.value.trim(),address:f.address.value.trim(),price:num(f.price.value),rooms:f.rooms.value.trim(),size:f.size.value.trim(),floor:f.floor.value.trim(),desc:f.desc.value.trim(),photos:[...photos,...up],status:editing?.status||'active',created:editing?.created||Date.now()};
+    L.link='https://oshernadlan.com/#l-'+id;L.caption=caption(L);L.share=isNew?f.share.checked:(editing.share||false);
+    await store.save(L,isNew);
+    resetForm();m.textContent=isNew?(L.share?(DEMO?'✔ הנכס פורסם באתר. בדמו לא נשלח לרשתות. באתר האמיתי הוא יישלח אוטומטית.':'✔ הנכס פורסם באתר ונשלח לרשתות החברתיות'):'✔ הנכס פורסם באתר'):'✔ השינויים נשמרו';await refresh();
+    if(isNew)showPost(L);
   }catch(err){m.textContent=err&&err.message==='full'?'אחסון הדמו בדפדפן מלא – נסו פחות תמונות.':'השמירה נכשלה. בדקו חיבור ונסו שוב.'}
   btn.disabled=false}
 async function saveTexts(e){e.preventDefault();const f=$('#tf'),m=$('#tmsg');const d={};for(const k of ['heroTitle','heroSub','notice','about','hours1','hours2'])d[k]=f[k].value.trim();
@@ -123,6 +133,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
     armed=null;const l=list.find(x=>String(x.id)===t.dataset.del);if(!l)return;t.disabled=true;try{await store.remove(l);await refresh()}catch(err){t.disabled=false}}
 });
 $('#fab').onclick=openAdmin;$('#lf').onsubmit=saveListing;$('#tf').onsubmit=saveTexts;$('#lreset').onclick=resetForm;
+$('#postCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#postText').textContent);$('#postCopy').textContent='✔ הועתק'}catch(e){$('#postCopy').textContent='סמנו והעתיקו ידנית'}setTimeout(()=>$('#postCopy').textContent='העתקת הטקסט',2500)};
+$('#postClose').onclick=()=>$('#post').hidden=true;
 $('#logout').onclick=async()=>{await store.logout();signed=false;gate()};
 $('#login').onsubmit=async e=>{e.preventDefault();const f=e.target,m=$('#gmsg');m.textContent='מתחבר…';
   try{await store.login(f.email.value.trim(),f.pass.value);signed=true;f.reset();m.textContent='';gate()}catch(err){m.textContent='מייל או סיסמה שגויים'}};
@@ -137,6 +149,6 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#admin')openAdmin(
 (async()=>{
   $('#demo').hidden=!DEMO;
   try{store=DEMO?demoStore():await supaStore();signed=await store.session()}catch(e){loaded=true;render();$('#lcount').textContent='לא ניתן לטעון את הדירות כרגע. נסו לרענן בעוד רגע.';return}
-  gate();await refresh();if(location.hash==='#admin')openAdmin();
+  gate();await refresh();if(location.hash==='#admin')openAdmin();else if(location.hash.startsWith('#l-'))openDetail(location.hash.slice(3));
 })();
 }

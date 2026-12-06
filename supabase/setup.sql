@@ -45,3 +45,8 @@ drop policy if exists "owner reads photos" on storage.objects;
 create policy "owner uploads photos" on storage.objects for insert to authenticated with check (bucket_id = 'photos' and public.is_admin());
 create policy "owner deletes photos" on storage.objects for delete to authenticated using (bucket_id = 'photos' and public.is_admin());
 create policy "owner reads photos" on storage.objects for select to authenticated using (bucket_id = 'photos' and public.is_admin());
+
+-- פרסום אוטומטי ברשתות: טקסט הפוסט, קישור, והאם לפרסם
+alter table public.listings add column if not exists caption text;
+alter table public.listings add column if not exists link text;
+alter table public.listings add column if not exists share boolean not null default false;
