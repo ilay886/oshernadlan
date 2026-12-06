@@ -7,9 +7,9 @@
 ## 1. הקמה ב-Cloudflare (פעם אחת)
 1. **דומיין:** Cloudflare → Add a site → `oshernadlan.com` (Free). ב-GoDaddy → Nameservers → מחליפים לשני השרתים ש-Cloudflare נותן.
 2. **מאגר:** Workers & Pages → D1 → Create → שם `osher-db` → Console → מדביקים את `cloudflare/schema.sql` → Execute.
-3. **אחסון קבצים:** R2 → Create bucket → שם `osher-media` (R2 דורש הוספת אמצעי תשלום, ו-10GB הראשונים בחינם).
+3. **אחסון קבצים:** Workers KV → Create → שם `osher-media` (חינם, עד 25MB לקובץ). שדרוג: R2 bucket `osher-media` (עד 95MB לקובץ, 10GB חינם, דורש אמצעי תשלום); מחברים אותו בשם `MEDIA` ואז הוא נבחר אוטומטית.
 4. **האתר:** Workers & Pages → Create → Pages → Connect to Git → `ilay886/oshernadlan`, בלי build command, Output directory: `/`.
-   - Settings → Bindings: D1 בשם `DB` → `osher-db`; R2 בשם `MEDIA` → `osher-media`.
+   - Settings → Bindings: D1 בשם `DB` → `osher-db`; KV בשם `MEDIA_KV` → `osher-media` (או R2 בשם `MEDIA`).
    - Custom domains: `oshernadlan.com` ו-`www.oshernadlan.com`.
 5. **כניסה לניהול:** Zero Trust → Access → Applications → Self-hosted:
    - Domains: `oshernadlan.com/admin` ו-`oshernadlan.com/api/admin`. Session: חודש.

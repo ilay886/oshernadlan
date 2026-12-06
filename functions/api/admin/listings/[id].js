@@ -1,4 +1,4 @@
-import { json } from '../../../_lib.js';
+import { json, media } from '../../../_lib.js';
 const row = (env, id) => env.DB.prepare('SELECT data FROM listings WHERE id = ?').bind(id).first();
 // Mark sold / available.
 export async function onRequestPatch({ request, env, params }) {
@@ -15,6 +15,7 @@ export async function onRequestDelete({ env, params }) {
   if (!r) return json({ ok: true });
   const keys = (JSON.parse(r.data).photos || []).map(p => p.key);
   await env.DB.prepare('DELETE FROM listings WHERE id = ?').bind(params.id).run();
-  if (keys.length) await env.MEDIA.delete(keys);
+  const store = media(env);
+  if (keys.length && store) await store.del(keys);
   return json({ ok: true });
 }

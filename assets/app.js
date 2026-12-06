@@ -6,7 +6,7 @@ const WA='972508277721';
 const src=p=>{const u=p&&p.url||'';return /^\/media\/[a-z0-9-]+\.[a-z0-9]+$/.test(u)?esc(BASE.replace(/\/$/,'')+u):/^(https:\/\/|data:image\/|blob:)/.test(u)?esc(u):''};
 const isVid=p=>p&&p.type==='video';
 const media=(p,alt,lazy)=>isVid(p)?`<video src="${src(p)}#t=0.1" controls playsinline preload="metadata" aria-label="${alt}"></video>`:`<img src="${src(p)}" alt="${alt}"${lazy?' loading="lazy"':''}>`;
-const MAXV=95*1024*1024;
+let MAXV=95*1024*1024;
 const money=n=>n?new Intl.NumberFormat('he-IL').format(n)+' ₪':'מחיר בפנייה';
 const num=v=>{const n=parseFloat(String(v||'').replace(/[^\d.]/g,''));return isFinite(n)?n:0};
 const waLink=l=>'https://wa.me/'+WA+'?text='+encodeURIComponent('שלום, אני מתעניין/ת בדירה: '+(l.title||'')+' – '+(l.city||''));
@@ -45,7 +45,7 @@ function cfStore(){
     async upload(f){const v=f.type.startsWith('video/'),b=v?f:await shrink(f,1600,.82);
       if(v&&!/^video\/(mp4|quicktime|webm)$/.test(f.type))throw new Error('type');
       return api('api/admin/upload',{method:'POST',headers:{'content-type':v?f.type:'image/jpeg'},body:b})},
-    async session(){if(PAGE!=='admin')return false;try{await api('api/admin/me');return true}catch(e){return false}},
+    async session(){if(PAGE!=='admin')return false;try{const me=await api('api/admin/me');if(me.maxMB)MAXV=me.maxMB*1048576;return true}catch(e){return false}},
     async login(){location.href=BASE+'admin/'},async logout(){location.href='/cdn-cgi/access/logout'}}}
 async function shrink(file,max,q){try{const b=await createImageBitmap(file,{imageOrientation:'from-image'});const k=Math.min(1,max/Math.max(b.width,b.height));
   const c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
@@ -134,7 +134,7 @@ async function saveListing(e){e.preventDefault();const f=$('#lf'),m=$('#lmsg'),b
     const saved=await store.save(L,isNew);if(saved&&saved.id){Object.assign(L,saved)}
     resetForm();m.textContent=isNew?(L.share&&L.sent?'✔ הנכס פורסם באתר ונשלח לרשתות החברתיות':'✔ הנכס פורסם באתר'):'✔ השינויים נשמרו';await refresh();
     if(isNew)showPost(L);
-  }catch(err){m.textContent=err&&err.message==='full'?'אחסון הדמו בדפדפן מלא – נסו פחות תמונות.':err&&err.status===401?'פג תוקף ההתחברות. רעננו את הדף והיכנסו שוב.':err&&err.status===413?'הקובץ גדול מדי (עד 95MB לסרטון).':err&&(err.status===415||err.message==='type')?'סוג קובץ לא נתמך. השתמשו בתמונה או בסרטון MP4/MOV.':'השמירה נכשלה. בדקו חיבור ונסו שוב.'}
+  }catch(err){m.textContent=err&&err.message==='full'?'אחסון הדמו בדפדפן מלא – נסו פחות תמונות.':err&&err.status===401?'פג תוקף ההתחברות. רעננו את הדף והיכנסו שוב.':err&&err.status===413?`הקובץ גדול מדי (עד ${Math.round(MAXV/1048576)}MB לסרטון).`:err&&(err.status===415||err.message==='type')?'סוג קובץ לא נתמך. השתמשו בתמונה או בסרטון MP4/MOV.':'השמירה נכשלה. בדקו חיבור ונסו שוב.'}
   btn.disabled=false}
 async function saveTexts(e){e.preventDefault();const f=$('#tf'),m=$('#tmsg');const d={};for(const k of ['heroTitle','heroSub','notice','about','hours1','hours2'])d[k]=f[k].value.trim();
   m.textContent='שומר…';try{await store.saveSite(d);m.textContent='✔ הטקסטים עודכנו באתר';await refresh()}catch(err){m.textContent='השמירה נכשלה. נסו שוב.'}}
@@ -155,7 +155,7 @@ $('#postClose').onclick=()=>$('#post').hidden=true;
 $('#logout').onclick=async()=>{await store.logout();signed=false;gate()};
 $('#login').onsubmit=e=>{e.preventDefault();store.login()};
 $('#files').onchange=e=>{const big=[];for(const f of e.target.files){const v=f.type.startsWith('video/');if(v&&f.size>MAXV){big.push(f.name);continue}queue.push({f,v,u:URL.createObjectURL(f)})}e.target.value='';thumbs();
-  $('#lmsg').textContent=big.length?`סרטון גדול מ-95MB לא נוסף (${big.join(', ')}). צלמו סרטון קצר יותר או באיכות HD במקום 4K.`:''};
+  $('#lmsg').textContent=big.length?`קובץ גדול מ-${Math.round(MAXV/1048576)}MB לא נוסף (${big.join(', ')}). צלמו סרטון קצר יותר או באיכות HD במקום 4K.`:''};
 $('#fcat').innerHTML='<option value="">כל סוגי הנכסים</option>'+CATS.map(c=>`<option>${c}</option>`).join('');$('#lf').cat.innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
 const RO=[1,2,3,4,5,6,7];$('#frmin').innerHTML='<option value="0">מ-</option>'+RO.map(r=>`<option value="${r}">${r}</option>`).join('');$('#frmax').innerHTML='<option value="0">עד</option>'+RO.map(r=>`<option value="${r}">${r}${r===7?'+':''}</option>`).join('');
 $('#ffeat').insertAdjacentHTML('beforeend',FEATS.map(f=>`<label><input type="checkbox" value="${esc(f)}">${esc(f)}</label>`).join(''));
