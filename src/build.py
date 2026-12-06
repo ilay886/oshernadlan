@@ -9,7 +9,7 @@ DOMAIN = "https://oshernadlan.com/"
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = open(os.path.join(ROOT_DIR, "src", "template.html"), encoding="utf-8").read()
 E = html.escape
-PH = "\u2066050-8277721\u2069"
+PH = '<bdi dir="ltr" style="white-space:nowrap">050-8277721</bdi>'
 DEALS = ["למכירה", "להשכרה"]
 
 def slug(name):
@@ -27,7 +27,8 @@ for council, vs in SOUTH_VILLAGES.items():
             seen.add(v); PLACES.append((v, "הדרום")); COUNCIL[v] = council
 
 AGENT = {
-    "@type": "RealEstateAgent", "name": "אושר נדל\"ן", "telephone": "+972-50-827-7721", "url": DOMAIN,
+    "@type": "RealEstateAgent", "name": "אושר נדל\"ן", "slogan": "ייעוץ ושיווק נכסים ופרויקטים", "telephone": "+972-50-827-7721", "url": DOMAIN, "logo": DOMAIN + "assets/img/logo.png", "image": DOMAIN + "assets/img/roei-card.jpg",
+    "employee": {"@type": "Person", "name": "רועי סבח", "telephone": "+972-50-827-7721"},
     "address": [
         {"@type": "PostalAddress", "streetAddress": "רחוב סמילו", "addressLocality": "נתיבות", "addressCountry": "IL"},
         {"@type": "PostalAddress", "addressLocality": "אופקים", "addressCountry": "IL"}],
@@ -82,7 +83,7 @@ home_seo = SEO_CSS + '<section class="band seo"><div class="wrap"><h2>נדל"ן 
 urls.append(page("index.html", title='אושר נדל"ן | דירות, וילות, מגרשים ומשקים למכירה ולהשכרה',
     desc='אושר נדל"ן: דירות, וילות, דירות גן, מגרשים, משקים ועסקים למכירה ולהשכרה בכל ישראל. משרדים בנתיבות ובאופקים. 050-8277721',
     h1="דירות למכירה ולהשכרה בכל רחבי הארץ",
-    sub='אושר נדל"ן — משרד תיווך עם סניפים בנתיבות ובאופקים. מוכרים, משכירים ומלווים אתכם עד החתימה, מהשיחה הראשונה ועד קבלת המפתח.',
+    sub='אושר נדל"ן, ייעוץ ושיווק נכסים ופרויקטים. ברשותנו מאגר גדול של נכסים בדרום, עם משרדים בנתיבות ובאופקים. מוכרים? קונים? משכירים? שוכרים? דברו עם רועי סבח, 050-8277721.',
     lh="נכסים זמינים", seo=home_seo, ld_obj={**AGENT, "areaServed": {"@type": "Country", "name": "ישראל"}}, kind="home"))
 
 # ---- areas hub

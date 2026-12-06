@@ -69,7 +69,7 @@ function render(){
     <div class="cb"><div class="price">${money(l.price)}</div><h3 style="font-size:19px">${esc(l.title)}</h3>
     <div style="color:var(--mute)">${esc([l.address,l.city].filter(Boolean).join(', '))}</div><div class="facts">${facts(l)}</div>
     <div class="row"><button class="btn dark" data-open="${esc(l.id)}">פרטים</button><a class="btn sun" href="${waLink(l)}">וואטסאפ</a></div></div></article>`}).join('')
-   :`<div class="empty">${list.length?(CITY?`כרגע אין נכס מפורסם ב${esc(CITY)} שמתאים לחיפוש. התקשרו \u2066050-8277721\u2069 ונמצא לכם נכס מתאים, או הסירו את הסינון לצפייה בכל הנכסים.`:'לא נמצאו נכסים לפי החיפוש. נסו לשנות סינון.'):'כרגע אין דירות מפורסמות באתר. התקשרו אלינו ל-\u2066050-8277721\u2069 ונספר לכם מה זמין.'}</div>`;
+   :`<div class="empty">${list.length?(CITY?`כרגע אין נכס מפורסם ב${esc(CITY)} שמתאים לחיפוש. התקשרו <bdi dir="ltr" style="white-space:nowrap">050-8277721</bdi> ונמצא לכם נכס מתאים, או הסירו את הסינון לצפייה בכל הנכסים.`:'לא נמצאו נכסים לפי החיפוש. נסו לשנות סינון.'):'כרגע אין דירות מפורסמות באתר. התקשרו אלינו ל-<bdi dir="ltr" style="white-space:nowrap">050-8277721</bdi> ונספר לכם מה זמין.'}</div>`;
 }
 function openDetail(id){const l=list.find(x=>String(x.id)===id);if(!l)return;const p=l.photos||[];
   $('#dbody').innerHTML=`<div class="ptop"><h3>${esc(l.title)}</h3><button class="x" data-close aria-label="סגירה">×</button></div>
