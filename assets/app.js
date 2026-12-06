@@ -3,7 +3,10 @@ const BASE=(document.currentScript&&document.currentScript.src||'').replace(/ass
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const WA='972508277721';
-const src=p=>{const u=p&&p.url||'';return /^(https:\/\/|data:image\/)/.test(u)?esc(u):''};
+const src=p=>{const u=p&&p.url||'';return /^(https:\/\/|data:image\/|blob:)/.test(u)?esc(u):''};
+const isVid=p=>p&&p.type==='video';
+const media=(p,alt,lazy)=>isVid(p)?`<video src="${src(p)}#t=0.1" controls playsinline preload="metadata" aria-label="${alt}"></video>`:`<img src="${src(p)}" alt="${alt}"${lazy?' loading="lazy"':''}>`;
+const MAXV=50*1024*1024;
 const money=n=>n?new Intl.NumberFormat('he-IL').format(n)+' ₪':'מחיר בפנייה';
 const num=v=>{const n=parseFloat(String(v||'').replace(/[^\d.]/g,''));return isFinite(n)?n:0};
 const waLink=l=>'https://wa.me/'+WA+'?text='+encodeURIComponent('שלום, אני מתעניין/ת בדירה: '+(l.title||'')+' – '+(l.city||''));
@@ -28,7 +31,7 @@ function demoStore(){const K='osher-demo-v1';let st=null;try{st=JSON.parse(local
     async status(id,s){const l=st.listings.find(x=>x.id===id);if(l)l.status=s;put()},
     async remove(l){st.listings=st.listings.filter(x=>x.id!==l.id);put()},
     async saveSite(d){st.site=d;put()},
-    async upload(f){const b=await shrink(f,1000,.75);return{url:await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}},
+    async upload(f){if(f.type.startsWith('video/'))return{url:URL.createObjectURL(f),type:'video'};const b=await shrink(f,1000,.75);return{url:await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}},
     async session(){return true},async login(){return true},async logout(){}}}
 async function supaStore(){
   await new Promise((ok,no)=>{const s=document.createElement('script');s.src=BASE+'assets/supabase.js';s.onload=ok;s.onerror=no;document.head.append(s)});
@@ -41,8 +44,8 @@ async function supaStore(){
     async status(id,s){ok(await sb.from('listings').update({status:s}).eq('id',id))},
     async remove(l){ok(await sb.from('listings').delete().eq('id',l.id));const ps=(l.photos||[]).map(p=>p.path).filter(Boolean);if(ps.length)await sb.storage.from(B).remove(ps)},
     async saveSite(d){ok(await sb.from('site').upsert({id:1,data:d}))},
-    async upload(f){const b=await shrink(f,1600,.82),path=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
-      ok(await sb.storage.from(B).upload(path,b,{contentType:'image/jpeg'}));return{url:sb.storage.from(B).getPublicUrl(path).data.publicUrl,path}},
+    async upload(f){const v=f.type.startsWith('video/'),b=v?f:await shrink(f,1600,.82),ext=v?((f.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4'):'jpg',path=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+      ok(await sb.storage.from(B).upload(path,b,{contentType:v?f.type:'image/jpeg'}));return{url:sb.storage.from(B).getPublicUrl(path).data.publicUrl,path,type:v?'video':'image'}},
     async session(){const {data}=await sb.auth.getSession();return !!data.session},
     async login(e,p){ok(await sb.auth.signInWithPassword({email:e,password:p}));return true},
     async logout(){await sb.auth.signOut()}}}
@@ -61,8 +64,8 @@ function render(){
   const act=list.filter(l=>l.status!=='sold').length;
   $('#lcount').textContent=list.length?`${act} דירות זמינות כרגע`:'';
   $('#grid').innerHTML=show.length?show.map(l=>{const p=l.photos||[];return `<article class="card">
-    <div class="pw"><div class="pics">${p.length?p.map((x,i)=>`<img src="${src(x)}" alt="${esc(l.title)} – תמונה ${i+1}" loading="lazy">`).join(''):noPic}</div>
-    <span class="tag">${esc((l.cat||'דירה').split(' /')[0])} ל${esc(l.deal||'מכירה')}</span>${l.status==='sold'?`<span class="tag sold">${l.deal==='השכרה'?'הושכרה':'נמכרה'}</span>`:''}${p.length>1?`<span class="cnt">${p.length} תמונות ←</span>`:''}</div>
+    <div class="pw"><div class="pics">${p.length?p.map((x,i)=>media(x,`${esc(l.title)} – ${i+1}`,1)).join(''):noPic}</div>
+    <span class="tag">${esc((l.cat||'דירה').split(' /')[0])} ל${esc(l.deal||'מכירה')}</span>${l.status==='sold'?`<span class="tag sold">${l.deal==='השכרה'?'הושכרה':'נמכרה'}</span>`:''}${p.length>1?`<span class="cnt">${p.length} פריטים${p.some(isVid)?' · ▶ סרטון':''} ←</span>`:''}</div>
     <div class="cb"><div class="price">${money(l.price)}</div><h3 style="font-size:19px">${esc(l.title)}</h3>
     <div style="color:var(--mute)">${esc([l.address,l.city].filter(Boolean).join(', '))}</div><div class="facts">${facts(l)}</div>
     <div class="row"><button class="btn dark" data-open="${esc(l.id)}">פרטים</button><a class="btn sun" href="${waLink(l)}">וואטסאפ</a></div></div></article>`}).join('')
@@ -70,7 +73,7 @@ function render(){
 }
 function openDetail(id){const l=list.find(x=>String(x.id)===id);if(!l)return;const p=l.photos||[];
   $('#dbody').innerHTML=`<div class="ptop"><h3>${esc(l.title)}</h3><button class="x" data-close aria-label="סגירה">×</button></div>
-  <div class="dimg" id="dimg">${p.length?p.map((x,i)=>`<img src="${src(x)}" alt="תמונה ${i+1}">`).join(''):noPic}</div>
+  <div class="dimg" id="dimg">${p.length?p.map((x,i)=>media(x,`תמונה ${i+1}`)).join(''):noPic}</div>
   ${p.length>1?'<div class="dnav"><button class="x" data-step="-1" aria-label="הקודמת">→</button><button class="x" data-step="1" aria-label="הבאה">←</button></div>':''}
   <div class="price" style="margin-top:10px">${money(l.price)} <small style="font-size:15px;color:var(--mute)">· ${esc(l.deal||'')}</small></div>
   <div style="color:var(--mute)">${esc([l.address,l.city].filter(Boolean).join(', '))}</div><div class="facts">${facts(l)}</div>
@@ -90,17 +93,17 @@ function applySite(){
 function tab(t){$$('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t)}
 function gate(){$('#login').hidden=signed;$('#tools').hidden=!signed;$('#logout').hidden=!signed||DEMO;$('#fab').hidden=!signed}
 function openAdmin(){if(!store)return;gate();$('#admin').hidden=false}
-function thumbs(){$('#thumbs').innerHTML=photos.map((p,i)=>`<div><img src="${src(p)}" alt=""><button type="button" data-rm="p${i}" aria-label="הסרת תמונה">×</button></div>`).join('')
-  +queue.map((f,i)=>`<div><img src="${f.u}" alt=""><button type="button" data-rm="q${i}" aria-label="הסרת תמונה">×</button></div>`).join('')}
+function thumbs(){$('#thumbs').innerHTML=photos.map((p,i)=>`<div>${isVid(p)?`<video src="${src(p)}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${src(p)}" alt="">`}<button type="button" data-rm="p${i}" aria-label="הסרת תמונה">×</button></div>`).join('')
+  +queue.map((f,i)=>`<div>${f.v?`<video src="${f.u}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${f.u}" alt="">`}<button type="button" data-rm="q${i}" aria-label="הסרת תמונה">×</button></div>`).join('')}
 function resetForm(){editing=null;photos=[];queue.forEach(f=>URL.revokeObjectURL(f.u));queue=[];$('#lf').reset();thumbs();$('#lsave').textContent='פרסום באתר';$('#lmsg').textContent=''}
-function renderMine(){$('#mine').innerHTML=list.length?list.map(l=>`<div class="mi">${l.photos&&l.photos[0]?`<img src="${src(l.photos[0])}" alt="">`:noPic}
+function renderMine(){$('#mine').innerHTML=list.length?list.map(l=>`<div class="mi">${l.photos&&l.photos[0]?media(l.photos[0],''):noPic}
   <div class="t"><b>${esc(l.title)}</b><small>${esc(l.city)} · ${money(l.price)}${l.status==='sold'?' · לא זמינה':''}</small></div>
   <div class="acts"><button data-edit="${esc(l.id)}">עריכה</button><button data-sold="${esc(l.id)}">${l.status==='sold'?'החזרה לזמינה':(l.deal==='השכרה'?'הושכרה':'נמכרה')}</button><button class="del" data-del="${esc(l.id)}">מחיקה</button></div></div>`).join(''):'<p>עוד אין דירות. הוסיפו את הראשונה בלשונית "דירה חדשה".</p>'}
 function edit(id){const l=list.find(x=>String(x.id)===id);if(!l)return;resetForm();editing=l;const f=$('#lf');
   for(const k of ['cat','title','deal','city','address','price','rooms','size','floor','desc'])f[k].value=l[k]??'';photos=[...(l.photos||[])];thumbs();$('#lsave').textContent='שמירת שינויים';tab('new')}
 async function saveListing(e){e.preventDefault();const f=$('#lf'),m=$('#lmsg'),btn=$('#lsave');
   btn.disabled=true;try{const up=[];
-    for(let i=0;i<queue.length;i++){m.textContent=`מעלה תמונה ${i+1} מתוך ${queue.length}…`;up.push(await store.upload(queue[i].f))}
+    for(let i=0;i<queue.length;i++){m.textContent=`מעלה ${queue[i].v?'סרטון':'תמונה'} ${i+1} מתוך ${queue.length}…${queue[i].v?' (סרטון לוקח קצת יותר זמן)':''}`;up.push(await store.upload(queue[i].f))}
     m.textContent='שומר…';
     await store.save({id:editing?.id,cat:f.cat.value,title:f.title.value.trim(),deal:f.deal.value,city:f.city.value.trim(),address:f.address.value.trim(),price:num(f.price.value),rooms:f.rooms.value.trim(),size:f.size.value.trim(),floor:f.floor.value.trim(),desc:f.desc.value.trim(),photos:[...photos,...up],status:editing?.status||'active',created:editing?.created||Date.now()});
     const was=!!editing;resetForm();m.textContent=was?'✔ השינויים נשמרו':'✔ הדירה פורסמה באתר';await refresh();
@@ -123,7 +126,8 @@ $('#fab').onclick=openAdmin;$('#lf').onsubmit=saveListing;$('#tf').onsubmit=save
 $('#logout').onclick=async()=>{await store.logout();signed=false;gate()};
 $('#login').onsubmit=async e=>{e.preventDefault();const f=e.target,m=$('#gmsg');m.textContent='מתחבר…';
   try{await store.login(f.email.value.trim(),f.pass.value);signed=true;f.reset();m.textContent='';gate()}catch(err){m.textContent='מייל או סיסמה שגויים'}};
-$('#files').onchange=e=>{for(const f of e.target.files)queue.push({f,u:URL.createObjectURL(f)});e.target.value='';thumbs()};
+$('#files').onchange=e=>{const big=[];for(const f of e.target.files){const v=f.type.startsWith('video/');if(v&&f.size>MAXV){big.push(f.name);continue}queue.push({f,v,u:URL.createObjectURL(f)})}e.target.value='';thumbs();
+  $('#lmsg').textContent=big.length?`סרטון גדול מ-50MB לא נוסף (${big.join(', ')}). צלמו סרטון קצר יותר או באיכות HD במקום 4K.`:''};
 $('#fcat').innerHTML='<option value="">כל סוגי הנכסים</option>'+CATS.map(c=>`<option>${c}</option>`).join('');$('#lf').cat.innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
 if(CITY)$('#fq').value=CITY;if(FCAT)$('#fcat').value=FCAT;if(FDEAL)$('#fdeal').value=FDEAL;
 ['#fq','#fdeal','#frooms','#fcat'].forEach(s=>$(s).addEventListener('input',render));

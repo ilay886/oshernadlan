@@ -7,7 +7,7 @@
 <meta name="description" content="דירות, וילות, דירות גן, מגרשים, משקים ועסקים למכירה ולהשכרה בנצרת. אושר נדל&quot;ן, 050-8277721.">
 <link rel="canonical" href="https://oshernadlan.com/city/%D7%A0%D7%A6%D7%A8%D7%AA">
 <meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:title" content="נדל&quot;ן בנצרת | דירות, וילות ומגרשים למכירה ולהשכרה | אושר נדל&quot;ן"><meta property="og:description" content="דירות, וילות, דירות גן, מגרשים, משקים ועסקים למכירה ולהשכרה בנצרת. אושר נדל&quot;ן, 050-8277721."><meta property="og:url" content="https://oshernadlan.com/city/%D7%A0%D7%A6%D7%A8%D7%AA">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "RealEstateAgent", "name": "אושר נדל\"ן", "telephone": "+972-50-827-7721", "url": "https://oshernadlan.com/", "address": [{"@type": "PostalAddress", "streetAddress": "רחוב סמילו", "addressLocality": "נתיבות", "addressCountry": "IL"}, {"@type": "PostalAddress", "addressLocality": "אופקים", "addressCountry": "IL"}], "areaServed": {"@type": "Place", "name": "נצרת"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "איך מפרסמים נכס למכירה או להשכרה בנצרת?", "acceptedAnswer": {"@type": "Answer", "text": "מתקשרים לאושר נדל\"ן ב-050-8277721 או שולחים הודעה בוואטסאפ. נתאם פגישה, נצלם את הנכס ונפרסם אותו באתר."}}, {"@type": "Question", "name": "מחפשים נכס בנצרת שעדיין לא מופיע באתר?", "acceptedAnswer": {"@type": "Answer", "text": "ספרו לנו מה אתם מחפשים, ונעדכן אתכם כשנכס מתאים יגיע."}}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ראשי", "item": "https://oshernadlan.com/"}, {"@type": "ListItem", "position": 2, "name": "נצרת", "item": "https://oshernadlan.com/city/%D7%A0%D7%A6%D7%A8%D7%AA"}]}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -101,7 +101,7 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:va
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 18px rgb(14 77 92 / .08)}
 .pics{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;aspect-ratio:4/3;background:var(--soft);scrollbar-width:none}
-.pics>*{flex:0 0 100%;scroll-snap-align:start;width:100%;height:100%;object-fit:cover}
+.pics video,.dimg video{background:#000}.pics>*{flex:0 0 100%;scroll-snap-align:start;width:100%;height:100%;object-fit:cover}
 .ph{display:grid;place-items:center;color:var(--mute)}
 .pw{position:relative}.tag{position:absolute;top:10px;inset-inline-start:10px;background:var(--teal);color:#fff;font-size:14px;font-weight:700;padding:3px 10px;border-radius:99px}
 .tag.sold{background:#b3261e;inset-inline-start:auto;inset-inline-end:10px}.cnt{position:absolute;bottom:10px;inset-inline-end:10px;background:rgb(0 0 0 / .55);color:#fff;font-size:13px;padding:2px 8px;border-radius:99px}
@@ -177,11 +177,11 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:va
 .tabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto}.tabs button{flex:1 0 auto;min-height:44px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);font:inherit;font-weight:700;padding:0 12px;cursor:pointer}.tabs button[aria-selected=true]{background:var(--teal);color:#fff}
 form{display:grid;gap:12px}label{display:grid;gap:4px;font-weight:500;font-size:15px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 textarea{min-height:110px;resize:vertical}
-.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs div{position:relative;width:84px;height:84px}.thumbs img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs div{position:relative;width:84px;height:84px}.thumbs img,.thumbs video{width:100%;height:100%;object-fit:cover;border-radius:10px;background:#000}
 .thumbs button{position:absolute;top:-6px;inset-inline-end:-6px;width:28px;height:28px;border-radius:50%;border:0;background:#b3261e;color:#fff;cursor:pointer}
 .pick{border:2px dashed var(--teal2);border-radius:14px;padding:18px;text-align:center;cursor:pointer;font-weight:700;color:var(--teal2)}.pick input{display:none}
 .msg{font-weight:700;min-height:1.6em}.mine{display:grid;gap:10px}.mi{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px}
-.mi img,.mi .ph{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--soft);flex:none}.mi .t{flex:1}.mi .t small{display:block;color:var(--mute)}
+.mi img,.mi video,.mi .ph{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--soft);flex:none}.mi .t{flex:1}.mi .t small{display:block;color:var(--mute)}
 .mi .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.mi .acts button{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .mi .acts .del{color:#b3261e}
 .dimg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:12px;background:var(--soft);aspect-ratio:4/3}.dimg>*{flex:0 0 100%;scroll-snap-align:start;object-fit:contain;width:100%;height:100%}
@@ -208,7 +208,7 @@ textarea{min-height:110px;resize:vertical}
       <div class="two"><label>מ"ר<input name="size" inputmode="numeric" placeholder="110"></label><label>קומה<input name="floor" placeholder="2 מתוך 4"></label></div>
       <label>תיאור<textarea name="desc" placeholder="מה חשוב לדעת על הדירה: מרפסת, חניה, ממ״ד, מעלית, כניסה…"></textarea></label>
       <div class="thumbs" id="thumbs"></div>
-      <label class="pick">📷 הוספת תמונות מהטלפון<input id="files" type="file" accept="image/*" multiple></label>
+      <label class="pick">📷🎥 הוספת תמונות וסרטונים<input id="files" type="file" accept="image/*,video/*" multiple></label>
       <div class="msg" id="lmsg" role="status"></div>
       <div class="two"><button class="btn sun" id="lsave" type="submit">פרסום באתר</button><button class="btn ghost" type="button" id="lreset">ניקוי</button></div>
     </form>

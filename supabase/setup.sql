@@ -35,10 +35,10 @@ drop policy if exists "owner writes site" on public.site;
 create policy "read site" on public.site for select using (true);
 create policy "owner writes site" on public.site for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- תמונות: ציבוריות לצפייה, רק בעל האתר מעלה ומוחק. עד 5MB, תמונות בלבד.
+-- תמונות וסרטונים: ציבוריים לצפייה, רק בעל האתר מעלה ומוחק. עד 50MB לקובץ.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('photos', 'photos', true, 5242880, array['image/jpeg','image/png','image/webp'])
-on conflict (id) do update set public = true, file_size_limit = 5242880, allowed_mime_types = array['image/jpeg','image/png','image/webp'];
+values ('photos', 'photos', true, 52428800, array['image/jpeg','image/png','image/webp','video/mp4','video/quicktime','video/webm'])
+on conflict (id) do update set public = true, file_size_limit = 52428800, allowed_mime_types = array['image/jpeg','image/png','image/webp','video/mp4','video/quicktime','video/webm'];
 drop policy if exists "owner uploads photos" on storage.objects;
 drop policy if exists "owner deletes photos" on storage.objects;
 drop policy if exists "owner reads photos" on storage.objects;
