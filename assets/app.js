@@ -91,7 +91,7 @@ function presets(){$('#fcity').value=CITY;$('#fcat').value=FCAT;setDeal(FDEAL)}
 function caption(l){const tag=t=>'#'+String(t||'').replace(/["'׳״]/g,'').trim().replace(/[\s\/-]+/g,'_');
   const facts=[l.rooms&&l.rooms+' חדרים',l.size&&l.size+' מ"ר',l.floor&&'קומה '+l.floor].filter(Boolean).join(' · ');
   return [`🏡 ${(l.cat||'דירה').split(' /')[0]} ל${l.deal} ב${l.city}`,l.title,l.price?'💰 '+money(l.price):'',facts?'📐 '+facts:'',l.address?'📍 '+l.address:'',(l.feats||[]).length?'✅ '+l.feats.join(' · '):'','',l.desc,'',
-   '📞 רועי סבח | אושר נדל"ן 050-8277721','🔗 '+l.link,'',[tag('נדלן'),tag('נדלן_'+l.city),tag((l.cat||'דירה').split(' /')[0]+'_ל'+l.deal),tag(l.city),tag('אושר_נדלן'),tag('נדלן_בדרום')].join(' ')]
+   '📞 רועי סבח | אושר נדל"ן 050-8277721','🔗 '+l.link,'📲 אינסטגרם: @oshernadlan1','',[tag('נדלן'),tag('נדלן_'+l.city),tag((l.cat||'דירה').split(' /')[0]+'_ל'+l.deal),tag(l.city),tag('אושר_נדלן'),tag('נדלן_בדרום')].join(' ')]
    .filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n').trim()}
 function showPost(l){const b=$('#post');b.hidden=false;$('#postText').textContent=l.caption;const p=(l.photos||[])[0];$('#postImg').innerHTML=p?media(p,''):''}
 function openDetail(id){const l=list.find(x=>String(x.id)===id);if(!l)return;const p=l.photos||[];

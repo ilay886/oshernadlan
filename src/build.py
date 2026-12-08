@@ -29,6 +29,7 @@ for council, vs in SOUTH_VILLAGES.items():
 AGENT = {
     "@type": "RealEstateAgent", "name": "אושר נדל\"ן", "slogan": "ייעוץ ושיווק נכסים ופרויקטים", "telephone": "+972-50-827-7721", "url": DOMAIN, "logo": DOMAIN + "assets/img/logo.png", "image": DOMAIN + "assets/img/roei-card.jpg",
     "employee": {"@type": "Person", "name": "רועי סבח", "telephone": "+972-50-827-7721"},
+    "sameAs": ["https://www.instagram.com/oshernadlan1/", "https://www.facebook.com/oshernadlanrealestate"],
     "address": [
         {"@type": "PostalAddress", "streetAddress": "רחוב סמילו", "addressLocality": "נתיבות", "addressCountry": "IL"},
         {"@type": "PostalAddress", "addressLocality": "אופקים", "addressCountry": "IL"}],
