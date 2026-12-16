@@ -12,6 +12,16 @@ E = html.escape
 PH = '<bdi dir="ltr" style="white-space:nowrap">050-8277721</bdi>'
 DEALS = ["למכירה", "להשכרה"]
 
+def city_title(n):
+    """Page title for a city, kept to 60 characters so Google shows it whole."""
+    for t in (f'נדל"ן ב{n} | דירות ובתים למכירה ולהשכרה | אושר נדל"ן',
+              f'נדל"ן ב{n} | דירות ובתים למכירה ולהשכרה',
+              f'נדל"ן ב{n} | למכירה ולהשכרה'):
+        if len(t) <= 60:
+            return t
+    return t
+
+
 def slug(name):
     return re.sub(r"\s+", "-", re.sub(r"[\"'׳״]", "", name)).strip("-")
 
@@ -118,7 +128,7 @@ for n, d in PLACES:
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
         {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ראשי", "item": DOMAIN},
             {"@type": "ListItem", "position": 2, "name": n, "item": DOMAIN + quote("city/" + slug(n))}]}]}
-    urls.append(page(f"city/{slug(n)}.html", title=f'נדל"ן ב{n} | דירות, וילות ומגרשים למכירה ולהשכרה | אושר נדל"ן',
+    urls.append(page(f"city/{slug(n)}.html", title=city_title(n),
         desc=f'דירות, וילות, דירות גן, מגרשים, משקים ועסקים למכירה ולהשכרה ב{n}. אושר נדל"ן, 050-8277721.',
         h1=f'נדל"ן למכירה ולהשכרה ב{n}', sub=(f"בתים, משקים ונחלות, מגרשים ודירות ב{n} ({cn}). התקשרו 050-8277721." if cn else f"דירות, וילות, דירות גן, מגרשים, משקים ונכסים מסחריים ב{n} ובאזור {d}. התקשרו 050-8277721."),
         lh=f"נכסים ב{n}", seo=seo, ld_obj=ldo, kind="city", city=n))
